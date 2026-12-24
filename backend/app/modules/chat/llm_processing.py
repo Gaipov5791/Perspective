@@ -36,12 +36,42 @@ load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 
-def build_context(docs):
-    return "\n".join(
-        f"{m['metadata'].get('explanation') or m['metadata'].get('reasoning', '')}"
-        for m in docs
-    )
+def _format_doc(doc):
+    meta = doc.get("metadata") or {}
+    doc_type = meta.get("type")
+    parts = []
 
+    if doc_type == "counter-perspective":
+        if meta.get("text"):
+            parts.append(f"Counter-perspective: {meta['text']}")
+        if meta.get("reasoning"):
+            parts.append(f"Reasoning: {meta['reasoning']}")
+    elif doc_type == "fact" or any(
+        meta.get(k) for k in ("verdict", "explanation", "source_link")
+    ):
+        if meta.get("text"):
+            parts.append(f"Claim: {meta['text']}")
+        if meta.get("verdict"):
+            parts.append(f"Verdict: {meta['verdict']}")
+        if meta.get("explanation"):
+            parts.append(f"Explanation: {meta['explanation']}")
+        if meta.get("source_link"):
+            parts.append(f"Source: {meta['source_link']}")
+    else:
+        fallback = (
+            meta.get("text")
+            or meta.get("explanation")
+            or meta.get("reasoning")
+            or ""
+        )
+        if fallback:
+            parts.append(str(fallback))
+
+    return " | ".join(parts)
+
+
+def build_context(docs):
+    return "\n".join(_format_doc(m) for m in docs)
 
 def ask_llm(question, docs):
     context = build_context(docs)

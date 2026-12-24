@@ -187,14 +187,43 @@ def test_judge_reports_api_failures(monkeypatch, fake_chat_client):
 # --- chat (RAG) ------------------------------------------------------------------------------
 
 
-def test_build_context_prefers_explanations_and_falls_back_to_reasoning():
+def test_build_context_formats_fact_and_perspective_fields():
     docs = [
-        {"metadata": {"type": "fact", "explanation": "Fact explanation."}},
-        {"metadata": {"type": "counter-perspective", "reasoning": "Perspective reasoning."}},
+        {
+            "metadata": {
+                "type": "fact",
+                "text": "The sky is green.",
+                "verdict": "False",
+                "explanation": "No evidence found.",
+                "source_link": "https://example.com",
+            }
+        },
+        {
+            "metadata": {
+                "type": "counter-perspective",
+                "text": "Another viewpoint.",
+                "reasoning": "Perspective reasoning.",
+            }
+        },
         {"metadata": {"type": "other"}},
     ]
 
-    assert chat_llm.build_context(docs) == "Fact explanation.\nPerspective reasoning.\n"
+    assert chat_llm.build_context(docs) == (
+        "Claim: The sky is green. | Verdict: False | Explanation: No evidence found. | Source: https://example.com\n"
+        "Counter-perspective: Another viewpoint. | Reasoning: Perspective reasoning.\n"
+    )
+
+
+def test_build_context_handles_partial_legacy_metadata():
+    docs = [
+        {"metadata": {"type": "fact", "explanation": "Fact explanation."}},
+        {"metadata": {"type": "counter-perspective", "reasoning": "Perspective reasoning."}},
+    ]
+
+    assert chat_llm.build_context(docs) == (
+        "Explanation: Fact explanation.\n"
+        "Reasoning: Perspective reasoning."
+    )
 
 
 def test_ask_llm_sends_the_question_with_the_retrieved_context(monkeypatch, fake_chat_client):

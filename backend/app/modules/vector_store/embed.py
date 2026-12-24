@@ -45,7 +45,11 @@ def embed_chunks(chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
     vectors = []
     for chunk, embedding in zip(chunks, embeddings):
-        vectors.append(
-            {"id": chunk["id"], "values": embedding, "metadata": chunk["metadata"]}
+                vectors.append(
+            {
+                "id": chunk["id"],
+                "values": embedding,
+                "metadata": {**chunk["metadata"], "text": chunk["text"]},
+            }
         )
     return vectors
